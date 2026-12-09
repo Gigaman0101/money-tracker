@@ -1,2 +1,78 @@
 # money-tracker
 personal project
+
+CREATE TABLE transactions (
+  id int PRIMARY KEY,
+  type VARCHAR(255),
+  amount NUMERIC(12, 2),
+  note VARCHAR(255),
+  occurred_on DATE,
+  create_at DATE
+);
+
+## ทำไม amount ถึงออกมาเป็น string
+
+**สาเหตุ:** Postgres เก็บ `NUMERIC(12,2)` แบบแม่นยำทุกหลัก แต่ `number` ของ JavaScript เป็น floating point (binary) ซึ่งเก็บทศนิยมบางตัวไม่ได้เป๊ะ driver `pg` (ที่ TypeORM ใช้คุยกับ Postgres) เลยเลือก **ไม่แปลงให้** แต่ส่งมาเป็น string เช่น `"11.12"` เพื่อไม่ให้ค่าเพี้ยนโดยที่เราไม่รู้ตัว
+
+**ทำไมเงินไม่ควรเป็น float:** ลองใน node
+- `0.1 + 0.2` ได้ `0.30000000000000004`
+- `9007199254740993` ได้ `9007199254740992`
+
+ความเพี้ยนเล็กๆ จะสะสมเมื่อบวกลบหลายรายการ เงินขาดเกินแม้แต่สตางค์เดียวก็ไม่ได้
+
+**วิธีที่เลือก:** ใช้ `transformer` ใน `@Column` ของ `amount` แปลง string เป็น number ตอนอ่านจาก DB
+
+เหตุผล:
+- แอปนี้ต้องรวมยอดรายรับรายจ่าย ถ้าเป็น string จะเจอ `"50.00" + "50.00"` = `"50.0050.00"`
+- เป็นแอปส่วนตัว ยอดไม่ใหญ่ เลขแค่ 2 ตำแหน่ง ความเพี้ยนของ float ยังรับได้
+
+รับมือความเสี่ยง:
+- ยอดรวมให้ Postgres `SUM()` เองเมื่อทำได้ แทนการบวกใน JS
+- ตอนแสดงผลปัดเป็น 2 ตำแหน่งเสมอ (`toFixed(2)`)
+- ถ้าวันหลังต้องแม่นยำจริงจัง เปลี่ยนไปเก็บเป็นสตางค์ (integer) แทน
+
+## ทดสอบ API ด้วย curl
+
+รัน `npm run start:dev` ใน `api/` ก่อน แล้ว copy ทีละบล็อกไปรันตามลำดับ
+(ทุกคำสั่งพิมพ์ status code ไว้บรรทัดสุดท้าย)
+
+### 1. สร้างรายการ แล้วเก็บ id ไว้ใช้ต่อ
+
+```bash
+# คาดหวัง 201 ได้ object พร้อม id
+RES=$(curl -s -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":120.50,"note":"ข้าวเที่ยง","occurredOn":"2026-12-09"}')
+echo "$RES"
+ID=$(echo "$RES" | sed -E 's/.*"id":([0-9]+).*/\1/')
+echo "ID=$ID"
+```
+
+### 2. อ่านข้อมูล
+
+```bash
+# คาดหวัง 200 รายการเรียง occurred_on ล่าสุดก่อน
+curl -s -w '\n%{http_code}\n' localhost:3000/transactions
+
+# คาดหวัง 200 (ใช้ ID จากข้อ 1 รันใน terminal เดียวกัน)
+curl -s -w '\n%{http_code}\n' localhost:3000/transactions/$ID
+
+# คาดหวัง 404 id ที่ไม่มี
+curl -s -w '\n%{http_code}\n' localhost:3000/transactions/999999
+
+# คาดหวัง 400 id ไม่ใช่ตัวเลข
+curl -s -w '\n%{http_code}\n' localhost:3000/transactions/abc
+```
+
+### 3. POST ข้อมูลผิด (คาดหวัง 400 ทุกอัน)
+
+```bash
+# amount = 0
+curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":0,"occurredOn":"2026-12-09"}'
+# amount ติดลบ
+curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":-5,"occurredOn":"2026-12-09"}'
+# amount ไม่ใช่ตัวเลข
+curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":"abc","occurredOn":"2026-12-09"}'
+# amount ทศนิยมเกิน 2 ตำแหน่ง
+curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":10.555,"occurredOn":"2026-12-09"}'
+# type ไม่ใช่ income/expense
+curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"food","amount":100,"occurredOn":"2026-12-09"}'
+```
