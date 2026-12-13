@@ -1,6 +1,71 @@
 # money-tracker
-personal project
 
+แอปบันทึกรายรับรายจ่ายส่วนตัว (โปรเจกต์ฝึก Backend)
+
+- `api/` NestJS + TypeORM + Postgres (port 3000)
+- `web/` Next.js App Router (port 3001)
+
+## วิธีรัน
+
+### สิ่งที่ต้องมีก่อน
+
+- Node.js 22 ขึ้นไป
+- Docker Desktop (ใช้รัน Postgres)
+
+### 1. ตั้งค่า env ของ API
+
+```bash
+cd api
+cp .env.example .env
+```
+
+แก้ค่าใน `api/.env` ได้ตามต้องการ (ค่าตัวอย่างใช้ได้เลย) โดย `DATABASE_PORT` คือ port ฝั่งเครื่องเราที่ต่อเข้า Postgres ใน Docker
+
+### 2. เปิด Postgres
+
+```bash
+# อยู่ใน api/
+docker compose up -d
+```
+
+เช็กว่าขึ้นแล้ว: `docker compose ps` ต้องเห็น `postgres` สถานะ running
+(ตารางไม่ต้องสร้างเอง ตอน API เริ่ม TypeORM จะสร้างให้ เพราะเปิด `synchronize: true` ไว้ ใช้ตอน dev เท่านั้น)
+
+### 3. รัน API
+
+```bash
+# อยู่ใน api/
+npm install
+npm run start:dev
+```
+
+เปิด http://localhost:3000/transactions ต้องได้ `[]` (หรือรายการที่มีอยู่)
+
+### 4. รันหน้าเว็บ (เปิดอีก terminal)
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+- หน้าเพิ่มรายการ: http://localhost:3001/transaction/new
+- หน้ารายการพร้อมยอดรวม: http://localhost:3001/transaction
+
+หน้าเว็บเรียก API ที่ `http://localhost:3000` เป็นค่าเริ่มต้น ถ้า API อยู่ที่อื่นให้สร้าง `web/.env.local` ใส่ `NEXT_PUBLIC_API_URL=...`
+API เปิด CORS ให้เฉพาะ `http://localhost:3001` ถ้าเปลี่ยน port ของเว็บต้องแก้ `api/src/main.ts` ด้วย
+
+### ปิด
+
+```bash
+# ใน api/
+docker compose down      # ปิด Postgres (ข้อมูลยังอยู่ใน volume)
+docker compose down -v   # ปิดและลบข้อมูลทิ้งทั้งหมด
+```
+
+## ออกแบบตาราง (ร่างแรก ก่อนทำ entity)
+
+```sql
 CREATE TABLE transactions (
   id int PRIMARY KEY,
   type VARCHAR(255),
@@ -9,6 +74,7 @@ CREATE TABLE transactions (
   occurred_on DATE,
   create_at DATE
 );
+```
 
 ## ทำไม amount ถึงออกมาเป็น string
 

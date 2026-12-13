@@ -1,9 +1,9 @@
 import { Body, Injectable } from '@nestjs/common';
-import type { Transaction as ITransaction } from "./interface/Transaction.js"
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Transaction } from "./transactions.entity.js"
 import { CreateTransactionDto } from './dto/create-transaction-dto.js';
+import { Summary } from './interface/Summary.js';
 
 @Injectable()
 export class TransactionsService {
@@ -18,7 +18,28 @@ export class TransactionsService {
   }
 
   async findById(id: number): Promise<Transaction | null> {
-      return this.transactionsRespository.findOneBy({ id })
+    return this.transactionsRespository.findOneBy({ id })
+  }
+
+  async getSummary(): Promise<Summary> {
+    const [summaryQuery] = await this.transactionsRespository.query(`
+      SELECT
+        COALESCE(SUM(CASE WHEN type = 'income'THEN amount ELSE 0 END), 0) as sum_income,
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) as sum_expense,
+        COALESCE(SUM(
+          CASE
+            WHEN type = 'income' THEN amount
+            WHEN type = 'expense' THEN -amount
+            ELSE 0
+          END
+        ), 0) as balance
+      FROM transactions;`);
+
+    return {
+      income: Number(summaryQuery.sum_income), 
+      expense: Number(summaryQuery.sum_expense),
+      balance: Number(summaryQuery.balance)
+    }
   }
 
   async create(data: CreateTransactionDto): Promise<Transaction | null> {

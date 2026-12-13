@@ -5,9 +5,11 @@ export class CreateTransactionDto {
   type: 'income' | 'expense'
 
   @IsNumber({
-    maxDecimalPlaces: 2
+    maxDecimalPlaces: 2,
   })
-  @IsPositive()
+  @IsPositive({
+    message: "กรุณากรอก ตัวเลขมากกว่า 0"
+  })
   amount: number;
 
   @IsString()
