@@ -1,7 +1,7 @@
 import { Body, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Transaction } from "./transactions.entity.js"
+import { Transaction } from "./transaction.entity.js"
 import { CreateTransactionDto } from './dto/create-transaction-dto.js';
 import { Summary } from './interface/Summary.js';
 

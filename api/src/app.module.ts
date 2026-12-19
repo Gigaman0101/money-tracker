@@ -4,7 +4,10 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TransactionsModule } from './transactions/transactions.module.js';
+import { TransactionModule } from './transaction/transaction.module.js';
+import { UserModule } from './user/user.module.js';
+import { HouseholdModule } from './household/household.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -36,7 +39,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       }),
       inject: [ConfigService],
     }),
-    TransactionsModule,
+    TransactionModule,
+    UserModule,
+    HouseholdModule,
+    AuthModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { TransactionsController } from './transactions.controller.js';
-import { TransactionsService } from './transactions.service.js';
-import { Transaction } from './transactions.entity.js';
+import { TransactionsController } from './transaction.controller.js';
+import { TransactionsService } from './transaction.service.js';
+import { Transaction } from './transaction.entity.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 @Module({
@@ -10,4 +10,4 @@ import { TypeOrmModule } from '@nestjs/typeorm';
   providers: [TransactionsService],
   exports: [TypeOrmModule]
 })
-export class TransactionsModule {}
+export class TransactionModule {}

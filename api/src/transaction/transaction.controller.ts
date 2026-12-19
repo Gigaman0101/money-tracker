@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpException, HttpStatus, NotFoundException, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
-import { TransactionsService } from './transactions.service.js';
+import { TransactionsService } from './transaction.service.js';
 import { CreateTransactionDto } from './dto/create-transaction-dto.js';
-import { Transaction } from './transactions.entity.js';
+import { Transaction } from './transaction.entity.js';
 import { Summary } from './interface/Summary.js';
 
 @Controller('transactions')
