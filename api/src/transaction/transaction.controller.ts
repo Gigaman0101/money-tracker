@@ -1,10 +1,12 @@
-import { Body, Controller, Get, HttpException, HttpStatus, NotFoundException, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, HttpStatus, NotFoundException, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { TransactionsService } from './transaction.service.js';
 import { CreateTransactionDto } from './dto/create-transaction-dto.js';
-import { Transaction } from './transaction.entity.js';
+import { Transaction } from './entity/transaction.entity.js';
 import { Summary } from './interface/Summary.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 @Controller('transactions')
+@UseGuards(AuthGuard)
 export class TransactionsController {
 
   constructor(private transactionService: TransactionsService) { }

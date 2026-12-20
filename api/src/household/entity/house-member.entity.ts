@@ -1,6 +1,6 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from "typeorm";
 import { Household } from "./household.entity.js";
-import { User } from "../user/user.entity.js";
+import { User } from "../../user/entity/user.entity.js";
 
 @Entity('house_members')
 @Unique(["household", "user"])

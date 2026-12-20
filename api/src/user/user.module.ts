@@ -1,5 +1,5 @@
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { User } from './user.entity.js';
+import { User } from './entity/user.entity.js';
 import { Module } from '@nestjs/common';
 
 @Module({

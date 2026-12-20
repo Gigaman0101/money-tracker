@@ -32,8 +32,4 @@ export class User {
     name: "created_at"
   })
   createdAt: Date
-
-   constructor(partial: Partial<User>) {
-    Object.assign(this, partial);
-  }
 }
