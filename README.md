@@ -123,11 +123,32 @@ CONSTRAINT uq_household_user UNIQUE (household_id, user_id)
 รัน `npm run start:dev` ใน `api/` ก่อน แล้ว copy ทีละบล็อกไปรันตามลำดับ
 (ทุกคำสั่งพิมพ์ status code ไว้บรรทัดสุดท้าย)
 
+### 0. สมัคร + login แล้วเก็บ token ไว้ใช้ต่อ
+
+ทุก endpoint ของ `/transactions` ต้องส่ง token ไปด้วย เลยต้อง login ก่อน
+(รันทุกบล็อกใน terminal เดียวกัน เพราะ `$TOKEN` กับ `$ID` อยู่แค่ใน terminal นั้น)
+
+```bash
+# สมัคร user ทดสอบ: ครั้งแรกได้ 201 ครั้งต่อไปได้ 409 (มี email นี้แล้ว) ไม่เป็นไร
+curl -s -w '\n%{http_code}\n' -X POST localhost:3000/auth/register -H 'Content-Type: application/json' -d '{"email":"demo@test.com","password":"Demo@1234","name":"Demo"}'
+
+# login แล้วดึง access_token ออกมาใส่ตัวแปร TOKEN (คาดหวัง 200)
+LOGIN=$(curl -s -X POST localhost:3000/auth/login -H 'Content-Type: application/json' -d '{"email":"demo@test.com","password":"Demo@1234"}')
+echo "$LOGIN"
+TOKEN=$(echo "$LOGIN" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+echo "TOKEN=$TOKEN"
+
+# คาดหวัง 401 ไม่ส่ง token
+curl -s -w '\n%{http_code}\n' localhost:3000/transactions
+```
+
+> header ที่มี `$TOKEN` ต้องใช้ `"..."` เพราะ shell แทนค่าตัวแปรใน double quote เท่านั้น ถ้าใช้ `'...'` จะส่งคำว่า `$TOKEN` ไปตรงๆ แล้วได้ 401
+
 ### 1. สร้างรายการ แล้วเก็บ id ไว้ใช้ต่อ
 
 ```bash
 # คาดหวัง 201 ได้ object พร้อม id
-RES=$(curl -s -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":120.50,"note":"ข้าวเที่ยง","occurredOn":"2026-12-09"}')
+RES=$(curl -s -H "Authorization: Bearer $TOKEN" -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":120.50,"note":"ข้าวเที่ยง","occurredOn":"2026-12-09"}')
 echo "$RES"
 ID=$(echo "$RES" | sed -E 's/.*"id":([0-9]+).*/\1/')
 echo "ID=$ID"
@@ -137,29 +158,29 @@ echo "ID=$ID"
 
 ```bash
 # คาดหวัง 200 รายการเรียง occurred_on ล่าสุดก่อน
-curl -s -w '\n%{http_code}\n' localhost:3000/transactions
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' localhost:3000/transactions
 
 # คาดหวัง 200 (ใช้ ID จากข้อ 1 รันใน terminal เดียวกัน)
-curl -s -w '\n%{http_code}\n' localhost:3000/transactions/$ID
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' localhost:3000/transactions/$ID
 
 # คาดหวัง 404 id ที่ไม่มี
-curl -s -w '\n%{http_code}\n' localhost:3000/transactions/999999
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' localhost:3000/transactions/999999
 
 # คาดหวัง 400 id ไม่ใช่ตัวเลข
-curl -s -w '\n%{http_code}\n' localhost:3000/transactions/abc
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' localhost:3000/transactions/abc
 ```
 
 ### 3. POST ข้อมูลผิด (คาดหวัง 400 ทุกอัน)
 
 ```bash
 # amount = 0
-curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":0,"occurredOn":"2026-12-09"}'
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":0,"occurredOn":"2026-12-09"}'
 # amount ติดลบ
-curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":-5,"occurredOn":"2026-12-09"}'
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":-5,"occurredOn":"2026-12-09"}'
 # amount ไม่ใช่ตัวเลข
-curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":"abc","occurredOn":"2026-12-09"}'
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":"abc","occurredOn":"2026-12-09"}'
 # amount ทศนิยมเกิน 2 ตำแหน่ง
-curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":10.555,"occurredOn":"2026-12-09"}'
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"expense","amount":10.555,"occurredOn":"2026-12-09"}'
 # type ไม่ใช่ income/expense
-curl -s -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"food","amount":100,"occurredOn":"2026-12-09"}'
+curl -s -H "Authorization: Bearer $TOKEN" -w '\n%{http_code}\n' -X POST localhost:3000/transactions -H 'Content-Type: application/json' -d '{"type":"food","amount":100,"occurredOn":"2026-12-09"}'
 ```

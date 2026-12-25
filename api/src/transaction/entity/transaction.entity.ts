@@ -1,4 +1,6 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm"
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm"
+import { User } from "../../user/entity/user.entity.js";
+import { Household } from "../../household/entity/household.entity.js";
 
 @Entity('transactions')
 export class Transaction {
@@ -35,8 +37,20 @@ export class Transaction {
   occurredOn: string
 
   @CreateDateColumn({
-     name: "created_at",
-    type:"timestamptz",
+    name: "created_at",
+    type: "timestamptz",
   })
   createdAt: Date
+
+  @ManyToOne(() => User, { nullable: false })
+  @JoinColumn({
+    name: "created_by"
+  })
+  createdBy: User
+
+  @ManyToOne(() => Household, { nullable: false })
+  @JoinColumn({
+    name: "household_id",
+  })
+  household: Household
 }

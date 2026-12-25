@@ -2,10 +2,12 @@ import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/co
 import { InjectRepository } from '@nestjs/typeorm';
 import { hash, compare } from 'bcrypt'
 import { User } from '../user/entity/user.entity.js';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { RegisterDto } from './dto/register-dto.js';
 import { LoginDto } from './dto/login-dto.js';
 import { JwtService } from '@nestjs/jwt';
+import { Household } from '../household/entity/household.entity.js';
+import { HouseMember } from '../household/entity/house-member.entity.js';
 
 @Injectable()
 export class AuthService {
@@ -13,18 +15,31 @@ export class AuthService {
     @InjectRepository(User)
     private userRespository: Repository<User>,
 
-    private jwtService: JwtService
+    private jwtService: JwtService,
+
+    private dataSource: DataSource
   ) { }
 
   async register(body: RegisterDto): Promise<User> {
     try {
       const hashPassword = await hash(body.password, 10)
-      const createBodyUser = this.userRespository.create({
-        name: body.name,
-        email: body.email,
-        passwordHash: hashPassword,
+      return await this.dataSource.transaction(async (manager) => {
+        const user = manager.create(User, {
+          name: body.name,
+          email: body.email,
+          passwordHash: hashPassword,
+        })
+        await manager.save(user)
+
+        const household = manager.create(Household, { name: body.houseName })
+        await manager.save(household)
+
+
+        const houseMember = manager.create(HouseMember, { household: household, user: user })
+        await manager.save(houseMember)
+
+        return user
       })
-      return await this.userRespository.save(createBodyUser);
     } catch (err: any) {
       if (err instanceof QueryFailedError && (err as any).code === '23505') {
         throw new ConflictException("มี email นี้แล้ว")
